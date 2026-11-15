@@ -121,7 +121,7 @@ class OrderService
 
         if ($order->status !== 'PENDING') {
             throw new RuntimeException(
-                'Status pesanan bukan PENDING.', 409
+                'Status pesanan Sudah terbayar/Paid.', 409
             );
         }
 
