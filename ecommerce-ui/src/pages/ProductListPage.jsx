@@ -11,7 +11,7 @@ export default function ProductListPage() {
     <main className="product-list-page">
       <section className="catalog-hero">
         <div className="catalog-hero-content">
-          <span className="hero-tag">WELCOME TO OUR STORE</span>
+          <span className="hero-tag">Selamat Datang</span>
 
           <h1>
             Temukan Produk

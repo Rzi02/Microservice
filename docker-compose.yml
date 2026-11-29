@@ -1,4 +1,6 @@
+
 services:
+  # PRODUCT DATABASE
   product-db:
     image: mysql:8.0
     environment:
@@ -18,6 +20,7 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # PRODUCT SERVICE
   product-service:
     build:
       context: ./product_service
@@ -34,6 +37,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # CART DATABASE
   cart-db:
     image: postgres:16-alpine
     environment:
@@ -51,6 +55,7 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # CART SERVICE
   cart-service:
     build:
       context: ./cart-service
@@ -73,13 +78,13 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  # ORDER SERVICE
   order-service:
     build:
       context: ./order-service
       dockerfile: Dockerfile
     env_file:
-    - ./order-service/.env
-    
+      - ./order-service/.env
     ports:
       - "3003:3003"
     environment:
@@ -103,6 +108,65 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  # REVIEW DATABASE
+  review-db:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: appuser
+      MONGO_INITDB_ROOT_PASSWORD: apppassword
+    ports:
+      - "27017:27017"
+    volumes:
+      - review-db-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      retries: 5
+      start_period: 20s
+      timeout: 5s
+    restart: unless-stopped
+
+  # REVIEW SERVICE
+  review-service:
+    build:
+      context: ./review-service
+    ports:
+      - "3002:3002"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3002
+      FLASK_DEBUG: 1
+      MONGO_URI: mongodb://appuser:apppassword@review-db:27017/?authSource=admin
+      MONGO_DB_NAME: reviewdb
+      PRODUCT_SERVICE_URL: http://product-service:3000
+    depends_on:
+      review-db:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # API GATEWAY
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      PRODUCT_URL: http://product-service:3000
+      CART_URL: http://cart-service:3001
+      REVIEW_URL: http://review-service:3002
+      ORDER_URL: http://order-service:3003
+    depends_on:
+      - product-service
+      - cart-service
+      - review-service
+      - order-service
+    restart: unless-stopped
+
 volumes:
   product-db-data:
   cart-db-data:
+  review-db-data:
